@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare two bottle offers by cost per millilitre, including shipping.">
+  <title>Price per millilitre calculator</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 1rem/1.55 system-ui, sans-serif;
+      color: #23332d;
+      background: #f3f5ef;
+    }
+
+    main { max-width: 46rem; margin: auto; padding: 3rem 1rem; }
+    h1 { font-size: clamp(1.9rem, 6vw, 3rem); line-height: 1.12; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+    fieldset { min-width: 0; border: 1px solid #9aafa3; border-radius: .65rem; background: #fff; padding: 1rem; }
+    legend { font-weight: 700; }
+    label { display: block; margin-bottom: .8rem; }
+    input { box-sizing: border-box; display: block; width: 100%; padding: .5rem; border: 1px solid #6b8375; border-radius: .25rem; font: inherit; }
+    input:focus-visible, a:focus-visible { outline: 3px solid #257b55; outline-offset: 3px; }
+    output { display: block; margin: 1.25rem 0; padding: .9rem 1rem; border-left: .3rem solid #257b55; background: #e0ede2; }
+    a { color: #15583b; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Price per millilitre calculator</h1>
+    <p>Compare two offers for the same oil. Use one currency throughout. For a pack of identical bottles, enter the pack price and the total volume.</p>
+    <form id="comparison" aria-describedby="formula">
+      <fieldset>
+        <legend>Offer A</legend>
+        <label>Price <input name="priceA" type="number" min="0" step="any" value="8" required></label>
+        <label>Total volume (mL) <input name="sizeA" type="number" min="0.01" step="any" value="5" required></label>
+        <label>Shipping <input name="shippingA" type="number" min="0" step="any" value="2" required></label>
+      </fieldset>
+      <fieldset>
+        <legend>Offer B</legend>
+        <label>Price <input name="priceB" type="number" min="0" step="any" value="23" required></label>
+        <label>Total volume (mL) <input name="sizeB" type="number" min="0.01" step="any" value="15" required></label>
+        <label>Shipping <input name="shippingB" type="number" min="0" step="any" value="4" required></label>
+      </fieldset>
+    </form>
+    <output id="result" form="comparison" aria-live="polite" aria-atomic="true"></output>
+    <noscript>Enable JavaScript to calculate the result as you edit the form.</noscript>
+    <p id="formula">Divide the price plus shipping by the total volume. The starting values are examples. If shipping covers several products, enter only the share you assign to the oil.</p>
+    <p>Created by <a href="https://myoils.club/en/">Myoils.club</a>.</p>
+  </main>
+
+  <script>
+    const form = document.querySelector('#comparison');
+    const result = document.querySelector('#result');
+    const format = new Intl.NumberFormat(navigator.language, { maximumFractionDigits: 4 });
+
+    function costPerMillilitre(offer) {
+      const field = (name) => form.elements.namedItem(name + offer).valueAsNumber;
+      return (field('price') + field('shipping')) / field('size');
+    }
+
+    function compare() {
+      if (!form.checkValidity()) {
+        result.textContent = 'Enter a price and shipping cost of zero or more, and a volume of at least 0.01 mL.';
+        return;
+      }
+
+      const offerA = costPerMillilitre('A');
+      const offerB = costPerMillilitre('B');
+      if (!Number.isFinite(offerA) || !Number.isFinite(offerB)) {
+        result.textContent = 'The amounts are too large to compare. Try smaller values.';
+        return;
+      }
+
+      const roundedA = format.format(offerA);
+      const roundedB = format.format(offerB);
+      let comparison = 'Both offers cost the same per mL at the displayed precision.';
+      if (roundedA !== roundedB) {
+        comparison = 'Offer ' + (offerA < offerB ? 'A' : 'B') + ' costs less per mL.';
+      }
+
+      result.textContent = 'Offer A: ' + roundedA + ' per mL. Offer B: ' + roundedB + ' per mL. ' + comparison;
+    }
+
+    form.addEventListener('input', compare);
+    form.addEventListener('submit', (event) => event.preventDefault());
+    compare();
+  </script>
+</body>
+</html>
